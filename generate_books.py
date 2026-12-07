@@ -15,6 +15,9 @@ WIDTH=6
 FONT=FontProperties(fname="/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
 plt.rcParams.update({"mathtext.fontset":"stix","font.family":"STIXGeneral","font.size":13,"figure.facecolor":"white","axes.unicode_minus":False})
 CSS="""body{margin:3%;line-height:1.5;}h1{font-size:1.45em;margin:.2em 0 .8em;}h2{font-size:1.13em;margin:.8em 0 .3em;page-break-after:avoid;}p{text-indent:2em;margin:.45em 0;} .figure{text-align:center;margin:.35em 0;page-break-inside:avoid;} .keep{page-break-inside:avoid;} img{width:100%;max-width:100%;height:auto;} .caption{text-align:center;text-indent:0;font-size:.85em;} .note{border-left:2px solid #333;padding-left:.6em;text-indent:0;} li{margin:.3em 0;} table{width:100%;border-collapse:collapse;font-size:.88em;} th,td{border:1px solid #555;padding:.25em;text-align:center;}"""
+# V1.1: user-approved native Song serif baseline. Preserve the exact rendered CSS.
+LAYOUT_BASELINE="V1.1"
+SONG_CSS=" body,p,li,td,th,h1,h2 {font-family: STSong, STSongSC, serif;} body,p,li,td {font-weight:normal;} h1,h2,th{font-weight:bold;}"
 def png(fig):
     b=BytesIO(); fig.savefig(b,format="png",dpi=DPI,facecolor="white");plt.close(fig);return b.getvalue()
 def math_image(lines,fs=28,align=False):
@@ -125,7 +128,7 @@ def build(path):
     with ZipFile(out,"w",compression=ZIP_DEFLATED) as z:
         z.writestr("mimetype","application/epub+zip",compress_type=ZIP_STORED)
         z.writestr("META-INF/container.xml",'<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
-        z.writestr("OEBPS/style.css", CSS if book.get("typography")=="legacy" else CSS+" body,p,li,td,th,h1,h2 {font-family: STSong, STSongSC, serif;} body,p,li,td {font-weight:normal;} h1,h2,th{font-weight:bold;}")
+        z.writestr("OEBPS/style.css", CSS if book.get("typography")=="legacy" else CSS+SONG_CSS)
         for i,(f,t,body) in enumerate(all_docs):
             doc=xhtml(t,body);ET.fromstring(doc);z.writestr("OEBPS/"+f,doc)
             manifest+=f'<item id="d{i}" href="{f}" media-type="application/xhtml+xml"/>'

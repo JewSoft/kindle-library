@@ -27,9 +27,10 @@ for src in sorted(Path("books").iterdir()):
         shutil.copy2(cover,site/"covers"/cover.name)
         coverhtml=f'<img class="cover" src="covers/{escape(cover.name)}" alt="封面"/>'
     card=f'<div class="book">{coverhtml}<h3>{escape(m["title"])}</h3><p class="meta">{escape(m.get("version",""))} · {escape(m.get("date",""))}'+(f' · {len(m["chapters"])}章' if "chapters" in m else "")+f'</p><p>{escape(m.get("description",""))}</p>'+"".join(links)+'</div>'
+    if m.get("approved_layout_reference"):card=card.replace('<h3>','<p class="meta"><strong>正式排版基准 V1.1</strong></p><h3>',1)
     groups.setdefault(m["category"],[]).append((m.get("date",""),card));count+=1
 assert count
-order=sorted(groups,key=lambda x:(x=="兼容性测试",x))
+order=sorted(groups,key=lambda x:({"历史版本":1,"兼容性测试":2}.get(x,0),x))
 sections="".join(f'<h2 id="g{i}">{escape(cat)}</h2>'+"".join(card for _,card in sorted(groups[cat],reverse=True)) for i,cat in enumerate(order))
 nav=" · ".join(f'<a href="#g{i}">{escape(cat)}</a>' for i,cat in enumerate(order))
 stamp=datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M")

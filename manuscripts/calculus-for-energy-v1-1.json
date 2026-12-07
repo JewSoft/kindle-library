@@ -4972,5 +4972,7 @@
         }
       ]
     }
-  ]
+  ],
+  "layout_baseline": "V1.1",
+  "approved_layout_reference": true
 }

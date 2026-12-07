@@ -27,6 +27,8 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python3 build.py
+      - name: Validate release and V1.1 typography
+        run: python3 validate_release.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
