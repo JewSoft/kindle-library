@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 from urllib.parse import urlsplit, unquote
 import xml.etree.ElementTree as ET
 import json, posixpath, struct
+from inline_math import script_chars, HISTORICAL
 
 OPF="{http://www.idpf.org/2007/opf}"
 NCX="{http://www.daisy.org/z3986/2005/ncx/}"
@@ -31,9 +32,19 @@ def check_epub(path,formal,legacy=False):
         nav=ncx.findall(".//"+NCX+"navPoint")
         assert nav
         for node in ncx.findall(".//"+NCX+"content"):assert "OEBPS/"+node.attrib["src"].split("#")[0] in names
+        scripts=[]
         for name in names:
             if not name.endswith(".xhtml"):continue
             doc=ET.fromstring(z.read(name))
+            if formal and path.stem not in HISTORICAL:
+                visible="".join(doc.itertext())
+                assert not script_chars(visible),(path,name,script_chars(visible))
+                assert "[[sub:" not in visible and "[[sup:" not in visible,(path,name)
+                scripts.extend(el.tag for el in doc.iter() if el.tag in (XHTML+"sub",XHTML+"sup"))
+                if path.stem=="calculus-for-energy-v1-1-1" and name=="OEBPS/ch09.xhtml":
+                    raw=z.read(name).decode()
+                    for token in ["q<sub>t</sub>","π<sub>t</sub>","S<sub>t</sub>","P<sub>t</sub><sup>c</sup>","P<sub>t</sub><sup>d</sup>","η<sub>c</sub>","η<sub>d</sub>"]:
+                        assert token in raw,(name,token)
             for el in doc.iter():
                 ref=el.get("src") or el.get("href")
                 if ref and not urlsplit(ref).scheme and urlsplit(ref).path:
@@ -49,7 +60,8 @@ def check_epub(path,formal,legacy=False):
             data=z.read(name);assert data[:8]==b"\x89PNG\r\n\x1a\n"
             w,h=struct.unpack(">II",data[16:24]);assert w>0 and h>0
             if formal and name!="OEBPS/images/cover.png":assert w==1080,(name,w)
-        if path.stem==BASELINE:assert len(nav)==11 and len(imgs)==44
+        if path.stem in (BASELINE,"calculus-for-energy-v1-1-1"):assert len(nav)==11 and len(imgs)==44
+        if formal and path.stem not in HISTORICAL:print(f"Inline notation PASS: {path.name}, {scripts.count(XHTML+'sub')} sub and {scripts.count(XHTML+'sup')} sup elements")
         print(f"EPUB PASS: {path.name}, {len(nav)} navigation entries, {len(imgs)} PNG images")
 site=Path("site"); parser=Links()
 page=(site/"index.html").read_text(encoding="utf-8");parser.feed(page)

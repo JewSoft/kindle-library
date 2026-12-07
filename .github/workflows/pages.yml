@@ -21,13 +21,15 @@ jobs:
           sudo apt-get install -y calibre python3-matplotlib fonts-noto-cjk
       - name: Generate comprehensive EPUB test
         run: /usr/bin/python3 generate_test.py
+      - name: Test inline math notation
+        run: /usr/bin/python3 inline_math.py
       - name: Generate formal textbooks
         run: /usr/bin/python3 generate_books.py
       - name: Build ebook library
         env:
           QT_QPA_PLATFORM: offscreen
         run: python3 build.py
-      - name: Validate release and V1.1 typography
+      - name: Validate release, typography and inline notation
         run: python3 validate_release.py
       - uses: actions/upload-pages-artifact@v3
         with:

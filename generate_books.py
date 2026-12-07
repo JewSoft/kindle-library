@@ -3,6 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 from html import escape
 from io import BytesIO
+from inline_math import render, plain_text, HISTORICAL
 import json, re, uuid, xml.etree.ElementTree as ET
 import matplotlib
 matplotlib.use("Agg")
@@ -92,20 +93,22 @@ def build(path):
     assert re.fullmatch(r"[a-z0-9-]+",slug)
     uid="urn:uuid:"+str(uuid.uuid5(uuid.NAMESPACE_URL,"https://jewsoft.github.io/kindle-library/"+slug))
     imgs={"cover.png":cover_image(book)}
+    inline=escape if slug in HISTORICAL else render
+    title_text=lambda t: t if slug in HISTORICAL else plain_text(t)
     def block(b):
         typ=b["type"]
-        if typ=="p":return "<p>"+escape(b["text"])+"</p>"
-        if typ=="h":return "<h2>"+escape(b["text"])+"</h2>"
-        if typ=="note":return '<p class="note">'+escape(b["text"])+"</p>"
-        if typ=="list":return "<ol>"+"".join("<li>"+escape(t)+"</li>" for t in b["items"])+"</ol>"
+        if typ=="p":return "<p>"+inline(b["text"])+"</p>"
+        if typ=="h":return "<h2>"+inline(b["text"])+"</h2>"
+        if typ=="note":return '<p class="note">'+inline(b["text"])+"</p>"
+        if typ=="list":return "<ol>"+"".join("<li>"+inline(t)+"</li>" for t in b["items"])+"</ol>"
         if typ=="table":
-            return "<table><thead><tr>"+"".join("<th>"+escape(str(v))+"</th>" for v in b["headers"])+"</tr></thead><tbody>"+"".join("<tr>"+"".join("<td>"+escape(str(v))+"</td>" for v in row)+"</tr>" for row in b["rows"])+"</tbody></table>"
+            return "<table><thead><tr>"+"".join("<th>"+inline(str(v))+"</th>" for v in b["headers"])+"</tr></thead><tbody>"+"".join("<tr>"+"".join("<td>"+inline(str(v))+"</td>" for v in row)+"</tr>" for row in b["rows"])+"</tbody></table>"
         if typ=="formula":data=math_image(b["lines"],b.get("size",28),b.get("align",False));alt="; ".join(b["lines"]) if isinstance(b["lines"],list) else b["lines"]
         elif typ=="chart":data=chart_image(b);alt=b.get("caption",b["y"])
         elif typ=="matrix":data=matrix_image(b["rows"]);alt=str(b["rows"])
         else:raise ValueError("Unknown block type: "+typ)
         name=f"img{len(imgs):03}.png";imgs[name]=data
-        caption='<p class="caption">'+escape(b["caption"])+"</p>" if b.get("caption") else ""
+        caption='<p class="caption">'+inline(b["caption"])+"</p>" if b.get("caption") else ""
         return '<div class="figure"><img src="images/'+name+'" alt="'+escape(alt,quote=True)+'"/>'+caption+"</div>"
     chapters=book["chapters"]
     docs=[]
@@ -117,11 +120,11 @@ def build(path):
             if bs[j]["type"]=="h" and j+1<len(bs) and bs[j+1]["type"] in ("formula","matrix","chart"):
                 out.append('<div class="keep">'+block(bs[j])+block(bs[j+1])+"</div>");j+=2
             else:out.append(block(bs[j]));j+=1
-        docs.append((f"ch{i:02}.xhtml",c["title"],"<h1>"+escape(c["title"])+"</h1>"+"".join(out)))
-    toc="<h1>目录</h1><ol>"+"".join(f'<li><a href="{f}">{escape(t)}</a></li>' for f,t,_ in docs)+"</ol>"
+        docs.append((f"ch{i:02}.xhtml",c["title"],"<h1>"+inline(c["title"])+"</h1>"+"".join(out)))
+    toc="<h1>目录</h1><ol>"+"".join(f'<li><a href="{f}">{inline(t)}</a></li>' for f,t,_ in docs)+"</ol>"
     all_docs=[("cover.xhtml","封面",'<div class="figure"><img src="images/cover.png" alt="封面"/></div>'),("toc.xhtml","目录",toc)]+docs
     def xhtml(title,body):
-        return '<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml" xml:lang="zh-CN"><head><title>'+escape(title)+'</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body>'+body+'</body></html>'
+        return '<?xml version="1.0" encoding="UTF-8"?><html xmlns="http://www.w3.org/1999/xhtml" xml:lang="zh-CN"><head><title>'+escape(title_text(title))+'</title><link rel="stylesheet" type="text/css" href="style.css"/></head><body>'+body+'</body></html>'
     manifest='<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="css" href="style.css" media-type="text/css"/>'
     spine="";nav=""
     out=Path("books")/(slug+".epub");out.parent.mkdir(exist_ok=True)
@@ -133,7 +136,7 @@ def build(path):
             doc=xhtml(t,body);ET.fromstring(doc);z.writestr("OEBPS/"+f,doc)
             manifest+=f'<item id="d{i}" href="{f}" media-type="application/xhtml+xml"/>'
             spine+=f'<itemref idref="d{i}"/>'
-            if i>0:nav+=f'<navPoint id="n{i}" playOrder="{i}"><navLabel><text>{escape(t)}</text></navLabel><content src="{f}"/></navPoint>'
+            if i>0:nav+=f'<navPoint id="n{i}" playOrder="{i}"><navLabel><text>{escape(title_text(t))}</text></navLabel><content src="{f}"/></navPoint>'
         for i,(name,data) in enumerate(imgs.items()):
             z.writestr("OEBPS/images/"+name,data)
             manifest+=f'<item id="img{i}" href="images/{name}" media-type="image/png"/>'

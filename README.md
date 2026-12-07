@@ -15,3 +15,6 @@ Kindle Paperwhite 3 专用公开学习书库。固定网址：https://jewsoft.gi
 - 基准稿件：`manuscripts/calculus-for-energy-v1-1.json`；已验证部署：[运行记录](https://github.com/JewSoft/kindle-library/actions/runs/47792530683)。
 - `validate_release.py`：发布前验证文件结构、字体 CSS、图片尺寸、目录引用、下载链接和转换文件签名。自动校验不替代实机验收。
 - [Skill V1.1](skills/kindle-ebook-generator/SKILL.md)：跨对话先读取此文件，再按用户明确的发布意图执行。仓库版本不代表已安装至其他客户端。
+
+## V1.1.1 行内角标修订
+V1.1 排版参数保持不变；`inline_math.py` 将行内上下标转换成 XHTML sub/sup。新稿参考 `manuscripts/calculus-for-energy-v1-1-1.json`，旧稿保留历史对照。新增回归测试和发布前缺字风险扫描，Kindle 真机角标仍待复核。
