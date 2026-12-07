@@ -6,11 +6,12 @@ from urllib.parse import urlsplit, unquote
 import xml.etree.ElementTree as ET
 import json, posixpath, struct
 from inline_math import script_chars, HISTORICAL
+from pipeline import items, expected
 
 OPF="{http://www.idpf.org/2007/opf}"
 NCX="{http://www.daisy.org/z3986/2005/ncx/}"
 XHTML="{http://www.w3.org/1999/xhtml}"
-BASELINE="calculus-for-energy-v1-1"
+BASELINE="calculus-for-energy-v1-1-1"
 SONG_RULE="font-family: STSong, STSongSC, serif;"
 class Links(HTMLParser):
     def __init__(self):super().__init__();self.links=[]
@@ -71,6 +72,14 @@ for link in parser.links:
     if not u.scheme and u.path and u.path not in (".","./"):
         assert (site/unquote(u.path)).is_file(),link
 assert (site/"books"/(BASELINE+".epub")).is_file()
+# Ensure the deployed directory contains exactly the active source catalog.
+catalog=items()
+expected_books={n for item in catalog for n in expected(item) if not n.endswith(".png")}
+expected_covers={n for item in catalog for n in expected(item) if n.endswith(".png")}
+assert {p.name for p in (site/"books").iterdir()}==expected_books, "Unexpected or missing book files"
+assert {p.name for p in (site/"covers").iterdir()}==expected_covers, "Unexpected or missing cover files"
+assert {urlsplit(x).path.removeprefix("books/") for x in parser.links if urlsplit(x).path.startswith("books/")}=={n for n in expected_books if not n.endswith(".txt")}, "Unexpected or missing book links"
+print(f"Catalog PASS: {len(catalog)} active books; {len(expected_books)} files; {len(expected_covers)} covers")
 for path in sorted((site/"books").glob("*.epub")):
     src=Path("manuscripts")/(path.stem+".json")
     formal=src.exists()

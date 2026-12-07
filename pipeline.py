@@ -4,8 +4,6 @@ import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 
 CACHE=Path(".book-cache")
 PLAN=Path(".kindle-plan.json")
-TEST="math-comprehensive-v3"
-STATIC={"test":"数学学习下载测试（基础版）",TEST:"数学公式与图表综合测试 V3"}
 SCHEMA="products-v1"
 
 def sha(p):
@@ -42,14 +40,13 @@ def items():
         if not re.fullmatch(r"[a-z0-9-]+",slug):raise ValueError(slug)
         result.append(dict(slug=slug,kind=kind,path=str(path),title=title,suffix=suffix,
                            fingerprint=fingerprint(base+[str(path)]+extra)))
-    add(TEST,"test",Path("generate_test.py"),STATIC[TEST],".epub",[])
     for p in sorted(Path("manuscripts").glob("*.json")):
         b=json.loads(p.read_text(encoding="utf-8"))
         add(p.stem,"formal",p,b["title"],".epub",["generate_books.py","inline_math.py"])
     reserved={x["slug"] for x in result}
-    for p in sorted(Path("books").iterdir()):
+    for p in sorted(Path("books").glob("*")):
         if p.suffix.lower() in (".epub",".txt") and p.stem not in reserved:
-            add(p.stem,"source",p,STATIC.get(p.stem,p.stem),p.suffix,[])
+            add(p.stem,"source",p,p.stem,p.suffix,[])
     assert len({x["slug"] for x in result})==len(result)
     return result
 def plan(require_all=False):
@@ -74,9 +71,6 @@ def generate():
         if x["kind"]=="formal":
             import generate_books
             generate_books.build(Path(x["path"]))
-            src=Path("books")/(slug+".epub")
-        elif x["kind"]=="test":
-            subprocess.run(["/usr/bin/python3","generate_test.py"],check=True,timeout=240)
             src=Path("books")/(slug+".epub")
         else:src=Path(x["path"])
         with tempfile.TemporaryDirectory(prefix="product-",dir=CACHE) as tmp:
@@ -104,6 +98,7 @@ def assemble():
     if site.exists():shutil.rmtree(site)
     (site/"books").mkdir(parents=True)
     Path("covers").mkdir(exist_ok=True)
+    Path("books").mkdir(exist_ok=True)
     for x in entries:
         s=x["slug"];d=CACHE/s
         src=Path("books")/(s+x["suffix"])

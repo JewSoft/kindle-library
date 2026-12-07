@@ -5,10 +5,7 @@ import shutil, subprocess, json, os, sys
 REUSE_PRODUCTS='--reuse-products' in sys.argv
 site=Path("site");site.mkdir(exist_ok=True)
 (site/"books").mkdir(exist_ok=True);(site/"covers").mkdir(exist_ok=True)
-meta={
-"test":{"title":"数学学习下载测试（基础版）","category":"兼容性测试","version":"V1","date":"2026-12-07","description":"简单中文及数学字符，用于验证下载。"},
-"math-comprehensive-v3":{"title":"数学公式与图表综合测试 V3","category":"兼容性测试","version":"V3","date":"2026-12-07","description":"10章、25张图片：公式、矩阵、数学图表、流程图。"}
-}
+meta={}
 for p in Path("manuscripts").glob("*.json"):
     meta[p.stem]=json.loads(p.read_text(encoding="utf-8"))
 groups={}; count=0
@@ -31,7 +28,7 @@ for src in sorted(Path("books").iterdir()):
         shutil.copy2(cover,site/"covers"/cover.name)
         coverhtml=f'<img class="cover" src="covers/{escape(cover.name)}" alt="封面"/>'
     card=f'<div class="book">{coverhtml}<h3>{escape(m["title"])}</h3><p class="meta">{escape(m.get("version",""))} · {escape(m.get("date",""))}'+(f' · {len(m["chapters"])}章' if "chapters" in m else "")+f'</p><p>{escape(m.get("description",""))}</p>'+"".join(links)+'</div>'
-    if m.get("approved_layout_reference"):card=card.replace('<h3>','<p class="meta"><strong>正式排版基准 V1.1</strong></p><h3>',1)
+    if src.stem=="calculus-for-energy-v1-1-1" or m.get("approved_layout_reference"):card=card.replace('<h3>','<p class="meta"><strong>正式排版基准 V1.1 · 角标修订 V1.1.1</strong></p><h3>',1)
     groups.setdefault(m["category"],[]).append((m.get("date",""),card));count+=1
 assert count
 order=sorted(groups,key=lambda x:({"历史版本":1,"兼容性测试":2}.get(x,0),x))
