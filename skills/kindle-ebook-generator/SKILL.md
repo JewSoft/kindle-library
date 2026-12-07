@@ -13,7 +13,7 @@ description: Generate Chinese reflowable Kindle textbooks with mathematically pr
 ## 结构化输入与可复用渲染
 仓库 generate_books.py 读取 manuscripts/*.json（一个文件对应一本书；英文小写 slug，版本变更用新 slug，避免 Kindle 下载缓存/旧书冲突）。参考 manuscripts/calculus-for-energy-v1.json。
 字段：title, series, cover_title, cover_subtitle, version, date（ISO 日期）, description, category, chapters；每章 title 和 blocks。block type: p/h/note（text）；list（items）；formula（lines 字符串或 1–5 行数组；align true 按首个等号对齐；可选 size）；chart（x/y/series，每 series 的 points 为 [x,y] 列表，可选 label/fill；caption）；matrix（rows）；table（headers/rows）。
-统一正文使用 XHTML/CSS 重排；短行内数学符号用 Unicode，独立复杂公式使用 MathText/LaTeX 语法渲染的黑白 PNG；MathText 不支持的语法改为分行或经完整 LaTeX 渲染的图像，不声称原生 MathML 可用。不得提交无法解析的公式。
+统一正文使用 XHTML/CSS 重排；中文正文优先设备自带宋体（STSong、STSongSC、serif），常规字重，标题加粗；不嵌入或分发设备字体文件，允许读者通过 Aa 调整字体。V1.1 字体方案须实机复核；短行内数学符号用 Unicode，独立复杂公式使用 MathText/LaTeX 语法渲染的黑白 PNG；MathText 不支持的语法改为分行或经完整 LaTeX 渲染的图像，不声称原生 MathML 可用。不得提交无法解析的公式。
 固定画布 6 英寸×180 dpi（1080 px 宽），默认 28 pt，保留 A/B/C 实测基准；自动测量实际字形，压缩公式垂直留白，长式拆行，最低渲染字号 18 pt，超过限制应拆分而非继续缩小。连续等式按等号对齐，矩阵间距按阶数收缩。图片用黑白高对比度，线型而非颜色区分，中文坐标和图例尽量大；表格优先不超过 4 列，必要时拆表。标题与紧随公式/图表合组，尽量避免孤立标题；Kindle 动态分页仍需实测。
 
 ## 执行

@@ -125,7 +125,7 @@ def build(path):
     with ZipFile(out,"w",compression=ZIP_DEFLATED) as z:
         z.writestr("mimetype","application/epub+zip",compress_type=ZIP_STORED)
         z.writestr("META-INF/container.xml",'<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
-        z.writestr("OEBPS/style.css",CSS)
+        z.writestr("OEBPS/style.css", CSS if book.get("typography")=="legacy" else CSS+" body,p,li,td,th,h1,h2 {font-family: STSong, STSongSC, serif;} body,p,li,td {font-weight:normal;} h1,h2,th{font-weight:bold;}")
         for i,(f,t,body) in enumerate(all_docs):
             doc=xhtml(t,body);ET.fromstring(doc);z.writestr("OEBPS/"+f,doc)
             manifest+=f'<item id="d{i}" href="{f}" media-type="application/xhtml+xml"/>'
