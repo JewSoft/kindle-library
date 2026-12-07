@@ -63,7 +63,7 @@ chapter("01 阅读说明",para("这是第三轮综合测试。电子书源文件
 s=r"\frac{\partial f}{\partial x}=2x+y"
 chapter("02 公式字号对照",para("同一公式使用统一宽度画布，依次测试三档数学字号。")+h("A：小号")+formula("size-a",s,16)+h("B：标准号")+formula("size-b",s,21)+h("C：大号")+formula("size-c",s,26)+para("行内字符测试：f(x)=x²；α、β、λ、Σ、∂、∇、∞、≤、≥。请比较图片公式与正文的比例。"))
 chapter("03 微分与积分",para("设发电成本函数为 C(Q)=100+20Q+Q²，Q 为一小时内的发电量（MWh），C 为总成本（元）。")+formula("derivative",[r"\frac{dC}{dQ}=\lim_{h\to0}\frac{C(Q+h)-C(Q)}{h}",r"=20+2Q"])+h("换元积分：多行推导")+formula("integral",[r"I=\int_0^1 xe^{x^2}\,dx",r"u=x^2,\quad du=2x\,dx",r"I=\frac{1}{2}\int_0^1 e^u\,du",r"=\frac{e-1}{2}"])+h("二重积分")+formula("double-integral",r"\int_0^1\int_0^2(x+y)\,dy\,dx=3")+para("多行公式应完整显示，积分上下限和分式线不可缺失。"))
-chapter("04 线性代数与梯度",para("矩阵元素使用独立图片绘制，测试括号、元素间距和复杂结构。")+h("三阶矩阵")+matrix("matrix3",[[2,1,0],[1,3,1],[0,1,2]])+h("四阶矩阵")+matrix("matrix4",[[4,-1,0,0],[-1,4,-1,0],[0,-1,4,-1],[0,0,-1,4]])+h("梯度与海森矩阵")+formula("gradient",r"\nabla f=(2x+y,\ x+2y)^T")+matrix("hessian",[[2,1],[1,2]])+h("线性方程组")+formula("system",[r"2x_1+x_2=5",r"x_1+3x_2=7",r"x_1=\frac85,\quad x_2=\frac95"]))
+chapter("04 线性代数与梯度",para("矩阵元素使用独立图片绘制，测试括号、元素间距和复杂结构。")+h("三阶矩阵")+matrix("matrix3",[[2,1,0],[1,3,1],[0,1,2]])+h("四阶矩阵")+matrix("matrix4",[[4,-1,0,0],[-1,4,-1,0],[0,-1,4,-1],[0,0,-1,4]])+h("梯度与海森矩阵")+formula("gradient",r"\nabla f=(2x+y,\ x+2y)^T")+matrix("hessian",[[2,1],[1,2]])+h("线性方程组")+formula("system",[r"2x_1+x_2=5",r"x_1+3x_2=7",r"x_1=\frac{8}{5},\quad x_2=\frac{9}{5}"]))
 x=np.linspace(0,3,200)
 fig,ax=plt.subplots(figsize=(6,3.5))
 ax.plot(x,x*x,"k-",lw=2,label="函数")
