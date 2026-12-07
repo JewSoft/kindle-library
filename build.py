@@ -44,7 +44,7 @@ html+=f'<p class="meta">最近发布：{stamp}（北京时间） · {count}本 �
 # Keep the permanent bookmark; one tap generates a fresh URL without typing.
 # The static fallback link works without JS, and browser reload remains available.
 html+=f'<a class="refresh" href="./?refresh={escape(rev)}" onclick="window.location.href=\'./?refresh=\'+new Date().getTime();return false;">刷新书库 / 查看最新发布</a>'
-html+='<p class="meta">收藏固定主页即可；若仍显示旧版，请使用浏览器的刷新功能。</p><p>'+nav+'</p>'+sections
+html+='<p class="meta">收藏固定主页即可；点击上方“刷新书库”查看新增教材。推荐下载 AZW3，MOBI 为备用格式。</p><p>'+nav+'</p>'+sections
 html+='<footer>公开书库 · 无需登录 · 优先下载 AZW3。<br>固定主页：<a href="./">返回书库首页</a></footer></body></html>'
 (site/"index.html").write_text(html,encoding="utf-8")
 print(f"Published index with {count} books")
