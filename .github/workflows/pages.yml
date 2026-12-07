@@ -21,6 +21,8 @@ jobs:
           sudo apt-get install -y calibre python3-matplotlib fonts-noto-cjk
       - name: Generate comprehensive EPUB test
         run: /usr/bin/python3 generate_test.py
+      - name: Generate formal textbooks
+        run: /usr/bin/python3 generate_books.py
       - name: Build ebook library
         env:
           QT_QPA_PLATFORM: offscreen
