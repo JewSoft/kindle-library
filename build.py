@@ -1,7 +1,8 @@
 from pathlib import Path
 from html import escape
 from datetime import datetime, timezone, timedelta
-import shutil, subprocess, json, os
+import shutil, subprocess, json, os, sys
+REUSE_PRODUCTS='--reuse-products' in sys.argv
 site=Path("site");site.mkdir(exist_ok=True)
 (site/"books").mkdir(exist_ok=True);(site/"covers").mkdir(exist_ok=True)
 meta={
@@ -18,7 +19,10 @@ for src in sorted(Path("books").iterdir()):
     links=[]
     for ext,opts in [("azw3",[]),("mobi",["--mobi-file-type","old"])]:
         out=dest.with_suffix("."+ext)
-        subprocess.run(["ebook-convert",str(src),str(out),"--output-profile","kindle_pw3","--title",m["title"],*opts],check=True)
+        if REUSE_PRODUCTS:
+            assert out.is_file(), f"Missing prepared product: {out}"
+        else:
+            subprocess.run(["ebook-convert",str(src),str(out),"--output-profile","kindle_pw3","--title",m["title"],*opts],check=True,timeout=240)
         assert out.read_bytes()[60:68]==b"BOOKMOBI"
         links.append(f'<a class="download" href="books/{escape(out.name)}">下载 {ext.upper()}'+("（推荐）" if ext=="azw3" else "（备用）")+"</a>")
     if src.suffix==".epub":links.append(f'<a class="minor" href="books/{escape(src.name)}">EPUB 源文件（手机/电脑）</a>')

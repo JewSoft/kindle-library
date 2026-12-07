@@ -5,38 +5,102 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: kindle-pages
   cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
-      - name: Install Calibre
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y calibre python3-matplotlib fonts-noto-cjk
-      - name: Generate comprehensive EPUB test
-        run: /usr/bin/python3 generate_test.py
+        with:
+          persist-credentials: false
+      - name: Restore reusable ebook products
+        id: products
+        uses: actions/cache/restore@v4
+        with:
+          path: .book-cache
+          key: kindle-products-v1-${{ hashFiles('Dockerfile', 'pipeline.py', 'generate_books.py', 'generate_test.py', 'inline_math.py', 'manuscripts/**', 'books/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            kindle-products-v1-${{ hashFiles('Dockerfile', 'pipeline.py', 'generate_books.py', 'generate_test.py', 'inline_math.py', 'manuscripts/**', 'books/**') }}-
+            kindle-products-v1-
       - name: Test inline math notation
-        run: /usr/bin/python3 inline_math.py
-      - name: Generate formal textbooks
-        run: /usr/bin/python3 generate_books.py
-      - name: Build ebook library
+        run: python3 inline_math.py
+      - name: Plan incremental build
+        id: plan
+        run: python3 pipeline.py plan
+      - name: Reuse or prepare Kindle toolchain image
+        if: steps.plan.outputs.misses != '0'
+        id: toolchain
+        timeout-minutes: 22
         env:
-          QT_QPA_PLATFORM: offscreen
-        run: python3 build.py
-      - name: Validate release, typography and inline notation
-        run: python3 validate_release.py
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          hash=$(sha256sum Dockerfile | cut -c1-20)
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-toolchain:ubuntu24-$hash"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          logged_in=false
+          if timeout 60s bash -c 'printf "%s" "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin'; then
+            logged_in=true
+          fi
+          if [ "$logged_in" = true ] && timeout 180s docker pull "$image"; then
+            echo "TOOLCHAIN REUSE: $image"
+          else
+            echo "TOOLCHAIN COLD BUILD: $image"
+            # One bounded retry only for the initial image build.
+            if ! timeout 9m docker build --tag "$image" -f Dockerfile .; then
+              timeout 9m docker build --tag "$image" -f Dockerfile .
+            fi
+            if [ "$logged_in" = true ]; then
+              if timeout 180s docker push "$image"; then
+                echo "TOOLCHAIN PUBLISHED: $image"
+              else
+                echo "::warning::Toolchain image upload failed; using local image for this run. Future cache misses may need a cold build."
+              fi
+            else
+              echo "::warning::GHCR login failed; image is local to this run."
+            fi
+          fi
+          docker run --rm "$image" ebook-convert --version
+          docker run --rm "$image" /usr/bin/python3 -c 'import matplotlib,numpy; print("Toolchain:", matplotlib.__version__, numpy.__version__)'
+      - name: Generate and convert cache misses only
+        if: steps.plan.outputs.misses != '0'
+        timeout-minutes: 12
+        env:
+          IMAGE: ${{ steps.toolchain.outputs.image }}
+        run: |
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp -e MPLCONFIGDIR=/tmp/kindle-mpl \
+            -e CALIBRE_CONFIG_DIRECTORY=/tmp/kindle-calibre \
+            -v "$PWD:/workspace" -w /workspace "$IMAGE" \
+            /usr/bin/python3 pipeline.py generate
+      - name: Check all products can be reused
+        run: python3 pipeline.py plan --require-all
+      - name: Assemble complete library and validate release
+        timeout-minutes: 5
+        run: python3 pipeline.py assemble
+      - name: Save checked ebook products
+        if: steps.plan.outputs.misses != '0'
+        uses: actions/cache/save@v4
+        with:
+          path: .book-cache
+          key: ${{ steps.products.outputs.cache-primary-key }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
   deploy:
     needs: build
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -18,7 +18,7 @@ description: Generate Chinese reflowable Kindle textbooks with mathematically pr
 
 ## 执行
 1. 获取最新仓库 main、检查现有文件和元数据。新增独立 manuscript JSON，保留既有书籍。勿使用未经授权的仓库。
-2. 本地如有依赖可运行 python3 generate_books.py，检查 ZIP/manifest/NCX/XHTML 和图像；没有则使用 GitHub Actions。Ubuntu 安装 calibre、python3-matplotlib、fonts-noto-cjk。云端运行 generate_test.py（历史测试）、generate_books.py、build.py。
+2. 本地如有依赖可运行 python3 generate_books.py，检查 ZIP/manifest/NCX/XHTML 和图像；没有则使用 GitHub Actions。正式发布采用 Dockerfile 预装镜像与 pipeline.py 增量构建，依赖版本沿用成功的 V1.1.1；先恢复产物缓存并按稿件/渲染器/环境指纹判断单书是否变化。只有缓存缺失或内容变化才生成和转换；全部命中时不拉取镜像、不安装依赖。
 3. Calibre 命令：ebook-convert input.epub output.azw3 --output-profile kindle_pw3；MOBI 加 --mobi-file-type old。不要自己实现格式转换，也不要将改扩展名当转换。
 4. 明确要求发布时，在同一 commit 新增稿件/必要渲染修改，保留其他文件；检查 push 后 Actions build 和 deploy 结果、日志及生成文件。运行 validate_release.py 检查 EPUB 结构、目录与图片引用、正式字体 CSS、网站链接、AZW3/MOBI 文件签名；转换成功不等于真机排版通过。未成功时明确报告错误，不宣称上线。
 5. 网站 build.py 自动索引封面、分类、版本、日期、固定主页、下载地址；告诉用户收藏固定主页，点“刷新书库”或浏览器刷新。仅已验证上线的链接标为可下载。必要时检查旧浏览器缓存；不要要求每次手输版本参数。
@@ -38,3 +38,8 @@ description: Generate Chinese reflowable Kindle textbooks with mathematically pr
 - 新稿正文、标题、列表、表格、图片说明使用 `[[sub:t]]`、`[[sup:2]]` 等结构化记号，例如 `q[[sub:t]]`、`P[[sub:t]][[sup:c]]`、`η[[sub:c]]`。生成器只输出安全 XHTML 标签，不接受任意 HTML；对输入的兼容性 Unicode 上下标自动转换，禁止它们残留在新书可见正文。不可对全部正文做 NFKC 归一化；不要改变独立公式 LaTeX 或图表数据。
 - 复杂行内公式改用独立图片公式；若旧设备仍不能显示 XHTML 角标，则保留语义并采用独立公式或清晰 ASCII 记号作为备用，不得无声丢弃角标。
 - `python3 inline_math.py` 执行回归测试，`validate_release.py` 在发布前扫描新书所有 XHTML 正文及核对第九章具体变量；历史书保留原始排版用于对照。新稿件版本/文件名独立。V1.1.1 需用户实机确认角标后才能标为通过。
+
+## 云端性能与稳定性
+- 不为了加速修改 V1.1 排版或 V1.1.1 角标规则。依赖核心版本固定在 Dockerfile；正常情况下复用 GHCR 已构建的工具链镜像。首次构建或镜像丢失才安装依赖，缓存可能被回收。
+- pipeline.py 对单书的源内容、生成程序、转换环境及输出 SHA-256 进行校验。新增一本书优先复用其他书，网站改版不触发旧书转换；修改共享渲染器/环境会使相关缓存失效。每次发布仍须重新组装完整网站并执行 validate_release.py。禁止跳过检查直接发布。
+- 核对实际工作流日志中的 REUSE/BUILD、TOOLCHAIN REUSE/PUBLISHED 及 ASSEMBLY PASS；未见跨运行缓存命中与镜像拉取证据前，不宣称性能优化已实测通过。超时后有限重试，失败保留已发布站点。
