@@ -41,7 +41,7 @@
         {
           "type": "formula",
           "lines": [
-            "E[X]=\\tfrac12(1)+\\tfrac12(-1)=0",
+            "E[X]=\\frac{1}{2}(1)+\\frac{1}{2}(-1)=0",
             "E[X^2]=1",
             "\\operatorname{Var}(X)=E[X^2]-(E[X])^2=1"
           ],
@@ -234,11 +234,11 @@
         {
           "type": "formula",
           "lines": [
-            "P(Y=-2)=\\tfrac14",
-            "P(Y=0)=\\tfrac12",
-            "P(Y=2)=\\tfrac14"
+            "P(Y=-2)=\\frac{1}{4}",
+            "P(Y=0)=\\frac{1}{2}",
+            "P(Y=2)=\\frac{1}{4}"
           ],
-          "align": true
+          "align": false
         },
         {
           "type": "p",
