@@ -19,20 +19,26 @@ class Links(HTMLParser):
         a=dict(attrs)
         if tag=="a" and "href" in a:self.links.append(a["href"])
         if tag=="img" and "src" in a:self.links.append(a["src"])
-def check_epub(path,formal,legacy=False):
+def check_epub(path,formal,legacy=False,prebuilt=False):
     with ZipFile(path) as z:
         assert z.testzip() is None
         assert z.namelist()[0]=="mimetype" and z.getinfo("mimetype").compress_type==ZIP_STORED
         assert z.read("mimetype")==b"application/epub+zip"
         names=set(z.namelist())
-        opf=ET.fromstring(z.read("OEBPS/content.opf"))
+        package_path="OEBPS/content.opf"
+        if prebuilt:
+            container=ET.fromstring(z.read("META-INF/container.xml"))
+            package_path=next(el.attrib["full-path"] for el in container.iter() if el.tag.endswith("}rootfile"))
+        base=posixpath.dirname(package_path)
+        opf=ET.fromstring(z.read(package_path))
         items={i.attrib["id"]:i.attrib["href"] for i in opf.findall(".//"+OPF+"item")}
-        for href in items.values():assert "OEBPS/"+href in names,(path,href)
+        for href in items.values():assert posixpath.join(base,unquote(href)) in names,(path,href)
         for node in opf.findall(".//"+OPF+"itemref"):assert node.attrib["idref"] in items
-        ncx=ET.fromstring(z.read("OEBPS/toc.ncx"))
+        toc=next(i.attrib["href"] for i in opf.findall(".//"+OPF+"item") if i.attrib["media-type"]=="application/x-dtbncx+xml")
+        ncx=ET.fromstring(z.read(posixpath.join(base,unquote(toc))))
         nav=ncx.findall(".//"+NCX+"navPoint")
         assert nav
-        for node in ncx.findall(".//"+NCX+"content"):assert "OEBPS/"+node.attrib["src"].split("#")[0] in names
+        for node in ncx.findall(".//"+NCX+"content"):assert posixpath.join(base,unquote(node.attrib["src"].split("#")[0])) in names
         scripts=[]
         for name in names:
             if not name.endswith(".xhtml"):continue
@@ -49,9 +55,17 @@ def check_epub(path,formal,legacy=False):
             for el in doc.iter():
                 ref=el.get("src") or el.get("href")
                 if ref and not urlsplit(ref).scheme and urlsplit(ref).path:
-                    target=posixpath.normpath(posixpath.join(posixpath.dirname(name),urlsplit(ref).path))
+                    target=posixpath.normpath(posixpath.join(posixpath.dirname(name),unquote(urlsplit(ref).path)))
                     assert target in names,(path,name,target)
-        if formal and not legacy:
+        if prebuilt:
+            css="".join(z.read(n).decode() for n in names if n.endswith(".css"))
+            compact="".join(css.split())
+            for rule in ("font-family:STSong,STSongSC,serif","line-height:1.5","text-indent:2em"):
+                assert rule in compact,(path,rule)
+            assert "@font-face" not in css
+            assert scripts.count(XHTML+"sub")>0 and scripts.count(XHTML+"sup")>0
+            assert path.read_bytes()==(Path("manuscripts")/path.name).read_bytes()
+        if formal and not legacy and not prebuilt:
             css=z.read("OEBPS/style.css").decode()
             for rule in [SONG_RULE,"line-height:1.5;","text-indent:2em;","font-weight:normal;","h1,h2,th{font-weight:bold;}"]:
                 assert rule in css,(path,rule)
@@ -60,7 +74,7 @@ def check_epub(path,formal,legacy=False):
         for name in imgs:
             data=z.read(name);assert data[:8]==b"\x89PNG\r\n\x1a\n"
             w,h=struct.unpack(">II",data[16:24]);assert w>0 and h>0
-            if formal and name!="OEBPS/images/cover.png":assert w==1080,(name,w)
+            if formal and not prebuilt and name!="OEBPS/images/cover.png":assert w==1080,(name,w)
         if path.stem in (BASELINE,"calculus-for-energy-v1-1-1"):assert len(nav)==11 and len(imgs)==44
         if formal and path.stem not in HISTORICAL:print(f"Inline notation PASS: {path.name}, {scripts.count(XHTML+'sub')} sub and {scripts.count(XHTML+'sup')} sup elements")
         print(f"EPUB PASS: {path.name}, {len(nav)} navigation entries, {len(imgs)} PNG images")
@@ -83,8 +97,8 @@ print(f"Catalog PASS: {len(catalog)} active books; {len(expected_books)} files; 
 for path in sorted((site/"books").glob("*.epub")):
     src=Path("manuscripts")/(path.stem+".json")
     formal=src.exists()
-    legacy=formal and json.loads(src.read_text(encoding="utf-8")).get("typography")=="legacy"
-    check_epub(path,formal,legacy)
+    meta=json.loads(src.read_text(encoding="utf-8")) if formal else {}
+    check_epub(path,formal,meta.get("typography")=="legacy",meta.get("prebuilt_epub",False))
 for path in sorted((site/"books").iterdir()):
     if path.suffix not in (".epub",".txt"):continue
     for ext in (".azw3",".mobi"):

@@ -42,7 +42,9 @@ def items():
                            fingerprint=fingerprint(base+[str(path)]+extra)))
     for p in sorted(Path("manuscripts").glob("*.json")):
         b=json.loads(p.read_text(encoding="utf-8"))
-        add(p.stem,"formal",p,b["title"],".epub",["generate_books.py","inline_math.py"])
+        extras=["generate_books.py","inline_math.py"]
+        if b.get("prebuilt_epub"):extras.append(str(p.with_suffix(".epub")))
+        add(p.stem,"formal",p,b["title"],".epub",extras)
     reserved={x["slug"] for x in result}
     for p in sorted(Path("books").glob("*")):
         if p.suffix.lower() in (".epub",".txt") and p.stem not in reserved:

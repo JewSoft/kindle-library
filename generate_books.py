@@ -91,6 +91,23 @@ def cover_image(book):
 def build(path):
     book=json.loads(path.read_text(encoding="utf-8"));slug=path.stem
     assert re.fullmatch(r"[a-z0-9-]+",slug)
+    if book.get("prebuilt_epub"):
+        # Preserve the already reviewed, reflowable edition byte-for-byte.
+        from shutil import copyfile
+        from PIL import Image
+        from posixpath import dirname, join, normpath
+        source=path.with_suffix(".epub")
+        with ZipFile(source) as z:
+            container=ET.fromstring(z.read("META-INF/container.xml"))
+            opf=next(el.attrib["full-path"] for el in container.iter() if el.tag.endswith("}rootfile"))
+            manifest=ET.fromstring(z.read(opf))
+            cover=next(el.attrib["href"] for el in manifest.iter() if el.tag.endswith("}item") and "cover-image" in el.get("properties","").split())
+            Path("covers").mkdir(exist_ok=True)
+            with Image.open(BytesIO(z.read(normpath(join(dirname(opf),cover))))) as im:
+                im.convert("RGB").save(Path("covers")/(slug+".png"))
+        Path("books").mkdir(exist_ok=True)
+        copyfile(source,Path("books")/(slug+".epub"))
+        return
     uid="urn:uuid:"+str(uuid.uuid5(uuid.NAMESPACE_URL,"https://jewsoft.github.io/kindle-library/"+slug))
     imgs={"cover.png":cover_image(book)}
     inline=escape if slug in HISTORICAL else render
