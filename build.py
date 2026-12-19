@@ -44,4 +44,8 @@ html+=f'<a class="refresh" href="./?refresh={escape(rev)}" onclick="window.locat
 html+='<p class="meta">收藏固定主页即可；点击上方“刷新书库”查看新增教材。推荐下载 AZW3，MOBI 为备用格式。</p><p>'+nav+'</p>'+sections
 html+='<footer>公开书库 · 无需登录 · 优先下载 AZW3。<br>固定主页：<a href="./">返回书库首页</a></footer></body></html>'
 (site/"index.html").write_text(html,encoding="utf-8")
+# Copy the independent math page without changing the catalog or book inputs.
+math_source=Path("web")/"math"
+if (math_source/"index.html").is_file():
+    shutil.copytree(math_source,site/"math",dirs_exist_ok=True)
 print(f"Published index with {count} books")
