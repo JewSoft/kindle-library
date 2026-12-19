@@ -63,23 +63,28 @@ button:disabled{opacity:.65}
   function dot(a,b) { return a.reduce(function (sum,x,i) { return sum + x*b[i]; }, 0); }
   function make(n) {
     var sol=[], A=[], i, j;
-    for(i=0;i<n;i++) sol.push(pick(-6,8));
+    if(n===1){
+      var answer=pick(1,9), multiply=pick(0,1)===1;
+      var factor=multiply?pick(2,9):1, add=multiply?0:pick(1,20);
+      return {A:[[factor]],b:[factor*answer],sol:[answer],add:add};
+    }
+    for(i=0;i<n;i++) sol.push(pick(1,6));
     // Nonzero diagonal gives one solution. Row addition and row swaps preserve it.
     for(i=0;i<n;i++){
       var row=[];
       for(j=0;j<n;j++){
         var c=0;
-        if(j===i) c=pick(1,4)*(pick(0,3) ? 1 : -1);
-        else if(j<i && (j===i-1 || pick(0,2)===0)) c=pick(1,3)*(pick(0,1)?1:-1);
+        if(j===i) c=pick(1,3);
+        else if(j<i && (j===i-1 || pick(0,2)===0)) c=pick(1,2);
         row.push(c);
       }
       A.push(row);
     }
     if(n>1) {
-      var source=A[n-1], sign=pick(0,1)?1:-1;
-      A[0]=A[0].map(function (v,i){return v+sign*source[i];});
+      var source=A[n-1];
+      A[0]=A[0].map(function (v,i){return v+source[i];});
       for(i=n-1;i>0;i--){j=pick(0,i);var swap=A[i];A[i]=A[j];A[j]=swap;}
-    } else if (A[0][0]===1 || A[0][0]===-1) A[0][0]*=2;
+    }
     return {A:A, b:A.map(function(row){return dot(row,sol);}), sol:sol};
   }
   function equation(row, rhs) {
@@ -93,24 +98,22 @@ button:disabled{opacity:.65}
   }
   function value(raw) {
     var s=raw.trim().replace(/[−－]/g,'-').replace(/[＋]/g,'+').replace(/[０-９]/g,function(c){return String(c.charCodeAt(0)-65296);});
-    var f=s.match(/^([+-]?\d+)\s*[/／]\s*([+-]?\d+)$/);
-    if(f) return Number(f[2]) ? Number(f[1])/Number(f[2]) : NaN;
-    return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s) ? Number(s) : NaN;
+    return /^\d+$/.test(s) && Number(s)>0 ? Number(s) : NaN;
   }
   function say(text, type) { feedback.textContent=text;feedback.className='feedback'+(type?' '+type:''); }
   function next(note) {
     var n=Number(mode.value), signature;
-    do { current=make(n); signature=JSON.stringify([current.A,current.b]); } while(signature===previous);
+    do { current=make(n); signature=JSON.stringify([current.A,current.b,current.add]); } while(signature===previous);
     previous=signature;
     inputs=[]; fields.textContent=''; eqs.textContent='';
     document.getElementById('question').textContent='第 '+(count+1)+' 题';
     document.getElementById('score').textContent='已答对 '+count+' 题';
-    document.getElementById('instructions').textContent=n===1?'求 x 的值，填好后提交。':'求这一组方程的解，把每个未知数的值填上。';
-    current.A.forEach(function(row,i){var li=document.createElement('li');li.textContent=equation(row,current.b[i]);eqs.appendChild(li);});
+    document.getElementById('instructions').textContent=n===1?'想一想：方框里填几，等式才成立？':'求这一组方程的解，把每个未知数的值填上。';
+    current.A.forEach(function(row,i){var li=document.createElement('li');li.textContent=n===1?(current.add?'□ + '+current.add+' = '+(current.b[0]+current.add):row[0]+' × □ = '+current.b[0]):equation(row,current.b[i]);eqs.appendChild(li);});
     names.slice(0,n).forEach(function(name){
       var label=document.createElement('label'), lead=document.createElement('span'), input=document.createElement('input');
-      lead.textContent=name+' =';input.type='text';input.autocomplete='off';input.spellcheck=false;
-      input.setAttribute('autocapitalize','none');input.setAttribute('aria-label',name+' 的值');
+      lead.textContent=(n===1?'□':name)+' =';input.type='text';input.inputMode='numeric';input.autocomplete='off';input.spellcheck=false;
+      input.setAttribute('autocapitalize','none');input.setAttribute('aria-label',n===1?'方框里的数':name+' 的值');
       label.appendChild(lead);label.appendChild(input);fields.appendChild(label);inputs.push(input);
     });
     submit.disabled=false;
@@ -126,9 +129,13 @@ button:disabled{opacity:.65}
     if(submit.disabled)return;
     var vals=inputs.map(function (x){x.removeAttribute('aria-invalid');return value(x.value);});
     var k=vals.findIndex(function(v){return !Number.isFinite(v);});
-    if(k!==-1){inputs[k].setAttribute('aria-invalid','true');inputs[k].focus();say('请填好 '+names[k]+' 的值。可以输入整数、小数或分数，比如 -3 或 1/2。','error');return;}
+    if(k!==-1){inputs[k].setAttribute('aria-invalid','true');inputs[k].focus();say((inputs.length===1?'请在方框的答案里填一个正整数，比如 3。':'请给 '+names[k]+' 填一个正整数，比如 3。'),'error');return;}
     var correct=vals.every(function(v,i){return v===current.sol[i];});
     if(!correct){
+      if(inputs.length===1){
+        say(current.add?'还不对。可以用等号右边的数，减去方框后面加的那个数。':'还不对。想一想乘法口诀：这个数乘几，才能等于右边的数？','error');
+        return;
+      }
       var bad=current.A.findIndex(function(row,i){var x=dot(row,vals);return !Number.isFinite(x)||Math.abs(x-current.b[i])>1e-8;});
       if(bad===-1){say('还不对。请检查输入的精确值，不要四舍五入。','error');return;}
       var left=dot(current.A[bad],vals);
