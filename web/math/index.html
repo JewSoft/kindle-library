@@ -3,24 +3,145 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,follow">
-<title>数学学习｜iPad 访问测试</title>
+<title>一次方程闯关 · 数学学习</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f4f7fb;color:#192c3d;font:18px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
-main{max-width:46rem;margin:0 auto;padding:9vh 1.5rem 3rem}
-article{background:#fff;border-top:5px solid #1f4e79;border-radius:8px;padding:2rem;box-shadow:0 8px 24px rgba(24,54,77,.09)}
-h1{font-size:2.25rem;line-height:1.2;margin:.35rem 0 1rem}p{margin:.65rem 0}
-.label{color:#1f4e79;font-size:.95rem;font-weight:700}.hint{color:#445568}
-@media(max-width:480px){main{padding:5vh 1rem 2rem}article{padding:1.4rem}h1{font-size:1.85rem}}
+body{margin:0;background:#f1f5f9;color:#172d42;font:18px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:49rem;margin:0 auto;padding:2.75rem 1.25rem 3rem}
+header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.6rem}
+.kicker{color:#355a78;font-size:.84rem;letter-spacing:.06em;font-weight:700;margin:0}
+h1{font-size:2.2rem;line-height:1.16;margin:.32rem 0 0;letter-spacing:-.02em}
+.mode{margin-left:.85rem;font-size:.86rem;font-weight:700;white-space:nowrap;color:#355a78}
+select{display:block;border:1px solid #a5bacb;background:#fff;color:#172d42;border-radius:8px;padding:.4rem .55rem;font:inherit;font-size:1rem;min-height:44px;margin:.2rem 0 0}
+article{background:#fff;border:1px solid #dae4ec;border-top:4px solid #1f4e79;border-radius:12px;padding:1.65rem 1.8rem}
+.progress{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+h2{font-size:1.35rem;margin:0}.score{font-size:.92rem;color:#355a78}
+.help{margin:.4rem 0 1rem;color:#425a70;font-size:1rem}
+.equations{margin:0 0 1.3rem;padding:.8rem .9rem .8rem 2.35rem;background:#edf3f8;border-radius:8px}
+.equations li{font-family:ui-monospace,Menlo,monospace;font-size:1.05rem;padding:.22rem 0;overflow-wrap:break-word}
+.equations li::marker{color:#486882;font-size:.86rem}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{font-weight:700;padding:0;margin:0 0 .55rem}
+.fields{display:flex;flex-wrap:wrap;margin:0 -.28rem}
+.fields label{display:flex;align-items:center;padding:.25rem .28rem;min-width:0;width:25%}
+.fields span{font:700 1rem Menlo,monospace;margin-right:.35rem}
+.fields input{width:100%;min-width:0;min-height:44px;border:1px solid #a5bacb;border-radius:7px;font:inherit;font-size:1rem;color:#172d42;padding:.35rem .5rem;background:#fff}
+.fields input[aria-invalid="true"]{border-color:#a12e2a}
+button{margin-top:.9rem;padding:.6rem 1.2rem;border:0;border-radius:8px;background:#1f4e79;color:#fff;font:inherit;font-weight:700;min-height:46px;cursor:pointer}
+button:disabled{opacity:.65}
+:focus-visible{outline:3px solid #406d99;outline-offset:3px}
+.feedback{min-height:1.6em;margin:.85rem 0 0;font-size:1rem;color:#355a78}
+.feedback.error{color:#922e27}.feedback.success{color:#166347}
+@media(max-width:560px){main{padding:1.4rem .9rem 2rem}h1{font-size:1.6rem}article{padding:1.1rem .9rem}.fields label{width:50%}.equations li{font-size:.96rem}}
 </style>
 </head>
 <body>
-<main><article>
-<p class="label">数学基础学习 · iPad 访问测试</p>
-<h1>这个页面打开了</h1>
-<p>如果你是在 iPad 的 Safari 里、关掉 VPN 后看到这句话，说明这台设备能访问这个测试页。</p>
-<p class="hint">这里只测试访问，不需要登录。学习内容稍后加入。</p>
-</article></main>
+<main>
+<header><div><p class="kicker">数学练习</p><h1>一次方程闯关</h1></div>
+<label class="mode" for="mode">题目类型<select id="mode">
+<option value="1" selected>一元一次</option><option value="2">二元一次</option><option value="3">三元一次</option><option value="4">四元一次</option><option value="5">五元一次</option><option value="6">六元一次</option><option value="7">七元一次</option><option value="8">八元一次</option>
+</select></label></header>
+<article aria-labelledby="question">
+<div class="progress"><h2 id="question">第 1 题</h2><span class="score" id="score">已答对 0 题</span></div>
+<p class="help" id="instructions">求未知数的值，填好后提交。</p>
+<ol class="equations" id="equations" aria-label="本题方程"></ol>
+<form id="form" novalidate><fieldset><legend>你的答案</legend><div id="fields" class="fields"></div></fieldset>
+<button id="submit" type="submit">提交答案</button>
+<p id="feedback" class="feedback" role="status" aria-live="polite"></p></form>
+<noscript>这个练习需要启用 Safari 的 JavaScript。</noscript>
+</article>
+</main>
+<script>
+(function () {
+  'use strict';
+  var names = ['x','y','z','w','u','v','s','t'];
+  var mode = document.getElementById('mode'), form = document.getElementById('form');
+  var submit = document.getElementById('submit'), feedback = document.getElementById('feedback');
+  var fields = document.getElementById('fields'), eqs = document.getElementById('equations');
+  var current, previous = '', count = 0, inputs = [], timer = null;
+  function pick(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+  function dot(a,b) { return a.reduce(function (sum,x,i) { return sum + x*b[i]; }, 0); }
+  function make(n) {
+    var sol=[], A=[], i, j;
+    for(i=0;i<n;i++) sol.push(pick(-6,8));
+    // Nonzero diagonal gives one solution. Row addition and row swaps preserve it.
+    for(i=0;i<n;i++){
+      var row=[];
+      for(j=0;j<n;j++){
+        var c=0;
+        if(j===i) c=pick(1,4)*(pick(0,3) ? 1 : -1);
+        else if(j<i && (j===i-1 || pick(0,2)===0)) c=pick(1,3)*(pick(0,1)?1:-1);
+        row.push(c);
+      }
+      A.push(row);
+    }
+    if(n>1) {
+      var source=A[n-1], sign=pick(0,1)?1:-1;
+      A[0]=A[0].map(function (v,i){return v+sign*source[i];});
+      for(i=n-1;i>0;i--){j=pick(0,i);var swap=A[i];A[i]=A[j];A[j]=swap;}
+    } else if (A[0][0]===1 || A[0][0]===-1) A[0][0]*=2;
+    return {A:A, b:A.map(function(row){return dot(row,sol);}), sol:sol};
+  }
+  function equation(row, rhs) {
+    var t='';
+    row.forEach(function(v,i){
+      if(!v)return;
+      var term=(Math.abs(v)===1?'':String(Math.abs(v)))+names[i];
+      t+=t?(v<0?' − ':' + ')+term:(v<0?'−':'')+term;
+    });
+    return t+' = '+String(rhs).replace('-','−');
+  }
+  function value(raw) {
+    var s=raw.trim().replace(/[−－]/g,'-').replace(/[＋]/g,'+').replace(/[０-９]/g,function(c){return String(c.charCodeAt(0)-65296);});
+    var f=s.match(/^([+-]?\d+)\s*[/／]\s*([+-]?\d+)$/);
+    if(f) return Number(f[2]) ? Number(f[1])/Number(f[2]) : NaN;
+    return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s) ? Number(s) : NaN;
+  }
+  function say(text, type) { feedback.textContent=text;feedback.className='feedback'+(type?' '+type:''); }
+  function next(note) {
+    var n=Number(mode.value), signature;
+    do { current=make(n); signature=JSON.stringify([current.A,current.b]); } while(signature===previous);
+    previous=signature;
+    inputs=[]; fields.textContent=''; eqs.textContent='';
+    document.getElementById('question').textContent='第 '+(count+1)+' 题';
+    document.getElementById('score').textContent='已答对 '+count+' 题';
+    document.getElementById('instructions').textContent=n===1?'求 x 的值，填好后提交。':'求这一组方程的解，把每个未知数的值填上。';
+    current.A.forEach(function(row,i){var li=document.createElement('li');li.textContent=equation(row,current.b[i]);eqs.appendChild(li);});
+    names.slice(0,n).forEach(function(name){
+      var label=document.createElement('label'), lead=document.createElement('span'), input=document.createElement('input');
+      lead.textContent=name+' =';input.type='text';input.autocomplete='off';input.spellcheck=false;
+      input.setAttribute('autocapitalize','none');input.setAttribute('aria-label',name+' 的值');
+      label.appendChild(lead);label.appendChild(input);fields.appendChild(label);inputs.push(input);
+    });
+    submit.disabled=false;
+    say(note||'',note?'success':'');
+  }
+  mode.value='1';
+  mode.addEventListener('change',function(){
+    if(timer!==null){clearTimeout(timer);timer=null;}
+    previous='';count=0;next('');
+  });
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    if(submit.disabled)return;
+    var vals=inputs.map(function (x){x.removeAttribute('aria-invalid');return value(x.value);});
+    var k=vals.findIndex(function(v){return !Number.isFinite(v);});
+    if(k!==-1){inputs[k].setAttribute('aria-invalid','true');inputs[k].focus();say('请填好 '+names[k]+' 的值。可以输入整数、小数或分数，比如 -3 或 1/2。','error');return;}
+    var correct=vals.every(function(v,i){return v===current.sol[i];});
+    if(!correct){
+      var bad=current.A.findIndex(function(row,i){var x=dot(row,vals);return !Number.isFinite(x)||Math.abs(x-current.b[i])>1e-8;});
+      if(bad===-1){say('还不对。请检查输入的精确值，不要四舍五入。','error');return;}
+      var left=dot(current.A[bad],vals);
+      say('还不对。把你的答案代入第 '+(bad+1)+' 条，左边得到 '+String(Number(left.toPrecision(9)))+'，右边是 '+current.b[bad]+'。检查这一条，再提交。','error');
+      return;
+    }
+    count++;submit.disabled=true;
+    document.getElementById('score').textContent='已答对 '+count+' 题';
+    say('答对了！正在出下一题。','success');
+    timer=setTimeout(function(){timer=null;next('上一题答对了，继续。');},700);
+  });
+  next('');
+}());
+</script>
 </body>
 </html>
